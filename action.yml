@@ -1,0 +1,54 @@
+name: "PR Reviewer (Claude)"
+description: "Review pull requests with Claude: diff → strict-JSON → validated, batched inline review."
+author: "Nachiket More"
+branding:
+  icon: "check-circle"
+  color: "purple"
+
+inputs:
+  anthropic_api_key:
+    description: "Anthropic API key. Pass via secrets — never hard-code."
+    required: true
+  github_token:
+    description: "Token with pull-requests: write. Defaults to the workflow token."
+    required: false
+    default: ${{ github.token }}
+  model:
+    description: "Claude model string (tunable per consumer)."
+    required: false
+    default: "claude-sonnet-4-6"
+  rubric_path:
+    description: "Path to a rubric markdown file in the consumer repo. Falls back to a built-in default."
+    required: false
+    default: ".github/pr-review-rubric.md"
+  max_diff_bytes:
+    description: "Skip review (and post a notice) when the diff exceeds this many bytes."
+    required: false
+    default: "400000"
+  ignore_globs:
+    description: "Comma-separated globs of files to exclude from review."
+    required: false
+    default: "*.lock,package-lock.json,*.svg,dist/**,build/**"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+
+    - name: Install dependencies
+      shell: bash
+      run: pip install -r "${{ github.action_path }}/requirements.txt"
+
+    - name: Run review
+      shell: bash
+      env:
+        INPUT_ANTHROPIC_API_KEY: ${{ inputs.anthropic_api_key }}
+        GITHUB_TOKEN: ${{ inputs.github_token }}
+        INPUT_MODEL: ${{ inputs.model }}
+        INPUT_RUBRIC_PATH: ${{ inputs.rubric_path }}
+        INPUT_MAX_DIFF_BYTES: ${{ inputs.max_diff_bytes }}
+        INPUT_IGNORE_GLOBS: ${{ inputs.ignore_globs }}
+      run: python "${{ github.action_path }}/review.py"

@@ -1,0 +1,19 @@
+name: self-review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./ # the local action — this repo dogfoods itself
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          rubric_path: examples/pr-review-rubric.md
